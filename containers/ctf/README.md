@@ -45,3 +45,7 @@ bin/ctf shell                             # tmux in the dev container; run `open
 - The dev container's `NO_PROXY` sends private ranges around the proxy; extend
   it for unusual CTF address space.
 - A spend-capped API key is still a key: cap it.
+- **Don't run the lab VPN on the Mac at the same time** (`sudo openconnect cdel...`).
+  It routes the VPN server's address into its own tunnel and gives the Mac the
+  lab's split-horizon DNS, so the gateway can't connect and goes unhealthy.
+  `ctf up` checks for this and offers to disconnect it.

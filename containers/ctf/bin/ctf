@@ -14,6 +14,48 @@ put() { security add-generic-password -U -a "$USER" -s "ctf-$1" -w; } # prompts,
 
 vm_running() { colima status -p ctf >/dev/null 2>&1; }
 
+is_private_ip() {
+  [[ $1 =~ ^10\. ]] || [[ $1 =~ ^192\.168\. ]] || [[ $1 =~ ^172\.(1[6-9]|2[0-9]|3[01])\. ]] ||
+    [[ $1 =~ ^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\. ]] || [[ $1 =~ ^169\.254\. ]]
+}
+
+# The gateway bakes the VPN server's address into its firewall once, at boot.
+# The Mac's own resolver is the wrong place to get it: on split-horizon
+# networks (and whenever the lab VPN is also up on the Mac, which hands the
+# Mac the lab's DNS) it answers with an internal 10.x address the gateway can
+# never reach, and openconnect hangs until the healthcheck gives up. Ask public
+# resolvers instead; VPN_IP in .env overrides this.
+resolve_vpn_ip() {
+  local host=$1 ip ns
+  if [[ $host =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "$host"; return; fi
+  for ns in 1.1.1.1 9.9.9.9 8.8.8.8; do
+    ip=$(dig +short +time=2 +tries=1 A "$host" @"$ns" 2>/dev/null | grep -E '^[0-9.]+$' | head -1 || true)
+    if [[ -n $ip ]] && ! is_private_ip "$ip"; then echo "$ip"; return; fi
+  done
+  return 1
+}
+
+# openconnect on the Mac (e.g. `sudo openconnect cdel...` for the same lab)
+# routes the VPN server's own address range into its tunnel, so the gateway
+# cannot reach the server at all. The two can't coexist; offer to stop it.
+check_host_vpn() {
+  pgrep -qx openconnect || return 0
+  echo "openconnect is running on the Mac:" >&2
+  pgrep -lf openconnect | sed 's/^/  /' >&2 || true
+  echo "It routes $VPN_SERVER into its own tunnel, so the lab's gateway can't reach it." >&2
+  if [[ -t 0 ]]; then
+    read -rp "Disconnect it now (sudo pkill -x openconnect)? [y/N] " ans
+    if [[ $ans == [yY]* ]]; then
+      sudo pkill -x openconnect
+      for _ in $(seq 10); do pgrep -qx openconnect || return 0; sleep 1; done
+      echo "openconnect is still running; stop it and retry." >&2
+    fi
+  else
+    echo "Disconnect it (sudo pkill -x openconnect) and retry." >&2
+  fi
+  exit 1
+}
+
 start_approvald() {
   mkdir -p "$run"
   if [[ -f $run/approvald.pid ]] && kill -0 "$(cat "$run/approvald.pid")" 2>/dev/null; then return; fi
@@ -36,6 +78,16 @@ case "${1:-help}" in
   up)
     [[ -f $here/.env ]] || { echo "create $here/.env from .env.example" >&2; exit 1; }
     mkdir -p "$CTF_WORK"
+    set -a; source "$here/.env"; set +a
+    check_host_vpn
+    if [[ -z ${VPN_IP:-} ]]; then
+      VPN_IP=$(resolve_vpn_ip "$VPN_SERVER") || {
+        echo "cannot resolve $VPN_SERVER via public DNS; set VPN_IP=<its public address> in .env" >&2
+        exit 1
+      }
+    fi
+    export VPN_IP
+    echo "VPN server: $VPN_SERVER -> $VPN_IP"
     vm_running || colima start -p ctf
     export APPROVAL_SECRET=$(get approval)
     if [[ -z $APPROVAL_SECRET ]]; then
@@ -43,9 +95,12 @@ case "${1:-help}" in
       security add-generic-password -U -a "$USER" -s ctf-approval -w "$APPROVAL_SECRET"
     fi
     export VPN_PASSWORD=$(get vpn-password) OPENROUTER_API_KEY=$(get openrouter) DEEPSEEK_API_KEY=$(get deepseek)
-    set -a; source "$here/.env"; set +a
     start_approvald
-    "${compose[@]}" up -d --build --wait
+    if ! "${compose[@]}" up -d --build --wait; then
+      echo "--- gateway log (last 20 lines) ---" >&2
+      "${compose[@]}" logs --no-log-prefix --tail 20 gateway >&2 || true
+      exit 1
+    fi
     echo "lab is up: ctf shell"
     ;;
   shell) exec "${compose[@]}" exec dev tmux new -A -s ctf ;;

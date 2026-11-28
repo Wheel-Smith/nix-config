@@ -26,6 +26,7 @@ services:
     environment:
       VPN_SERVER: ${VPN_SERVER:?set VPN_SERVER in .env}
       VPN_PORT: ${VPN_PORT:-443}
+      VPN_IP: ${VPN_IP:-} # resolved via public DNS by bin/ctf
       VPN_USER: ${VPN_USER:?set VPN_USER in .env}
       VPN_PROTOCOL: ${VPN_PROTOCOL:-anyconnect}
       VPN_EXTRA_ARGS: ${VPN_EXTRA_ARGS:-}

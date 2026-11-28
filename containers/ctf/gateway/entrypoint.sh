@@ -13,7 +13,13 @@ if [ -z "${VPN_PASSWORD:-}" ]; then
 fi
 
 # --- resolve the two off-tunnel destinations while Docker's DNS still works ---
-VPN_IP=$(getent ahostsv4 "$VPN_SERVER" | awk 'NR==1{print $1}')
+# bin/ctf passes VPN_IP from public DNS; the local resolver may be split-horizon.
+VPN_IP=${VPN_IP:-$(getent ahostsv4 "$VPN_SERVER" | awk 'NR==1{print $1}')}
+echo "VPN server $VPN_SERVER -> $VPN_IP"
+# Fail loudly (in `ctf logs`) instead of hanging silently at "POST https://...".
+if ! timeout 8 python3 -c "import socket,sys; socket.create_connection(('$VPN_IP', $VPN_PORT), 6)" 2>/dev/null; then
+  echo "WARNING: cannot reach $VPN_IP:$VPN_PORT. Is a VPN running on the Mac (openconnect)?" >&2
+fi
 approval_host=$(printf '%s' "$APPROVAL_URL" | sed -E 's#^[a-z]+://([^:/]+).*#\1#')
 approval_port=$(printf '%s' "$APPROVAL_URL" | sed -nE 's#^[a-z]+://[^:/]+:([0-9]+).*#\1#p')
 APPROVAL_IP=$(getent ahostsv4 "$approval_host" | awk 'NR==1{print $1}')
