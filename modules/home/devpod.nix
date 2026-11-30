@@ -73,6 +73,10 @@ let
     name=''${2:-}
     source="" profile="" hook=""
 
+    # Shell completion (`devpod __complete ...`): straight to DevPod, never a
+    # workspace hook or VM start on every <TAB>.
+    case $cmd in __complete | __completeNoDesc) exec "$real" "$@" ;; esac
+
     # `devpod list` shows only workspaces created so far; also name the known
     # ones you can `devpod up` that do not exist yet.
     if { [ "$cmd" = list ] || [ "$cmd" = ls ]; } && [ $# -eq 1 ]; then
@@ -157,9 +161,49 @@ let
     # and scripts/ssh-sync.sh would copy DevPod's blocks into the secret.
     SSH_CONFIG_PATH = "${home}/.devpod/ssh_config";
   };
+  # zsh completion: DevPod's generated one (commands and flags, via
+  # `devpod __complete`, which the wrapper passes straight through) renamed to
+  # _devpod_cobra, behind a _devpod that also offers workspace names, which
+  # DevPod itself never completes: created ones plus the known ones above.
+  zshCompletion = pkgs.runCommand "devpod-zsh-completion" { } ''
+    mkdir -p $out/share/zsh/site-functions
+    f=$out/share/zsh/site-functions/_devpod
+    {
+      echo '#compdef devpod'
+      sed -e '/^#compdef /d' -e '/^compdef /d' -e "/^# don't run the completion function/,\$d" \
+        -e 's/_devpod\b/_devpod_cobra/g' -e 's/__devpod_debug/__devpod_cobra_debug/g' \
+        ${devpod}/share/zsh/site-functions/_devpod
+      cat <<'EOF'
+    _devpod() {
+      if (( CURRENT == 3 )) && [[ ''${words[2]} == (up|ssh|stop|delete|build|status|logs|recreate) ]]; then
+        local -a names
+        names=(''${(f)"$(command devpod list --output json 2>/dev/null | ${lib.getExe pkgs.jq} -r '.[].id' 2>/dev/null)"} ${lib.escapeShellArgs (lib.attrNames workspaces)})
+        names=(''${(u)names})
+        if [[ ''${words[2]} == up ]]; then
+          _alternative "workspaces:workspace:(''${names[*]})" 'paths:folder:_files -/'
+        else
+          _describe -t workspaces workspace names
+        fi
+      else
+        _devpod_cobra
+      fi
+    }
+    _devpod "$@"
+    EOF
+    } > $f
+  '';
 in
 {
-  home.packages = [ wrapper ];
+  home.packages = [
+    (pkgs.symlinkJoin {
+      name = "devpod-wrapped";
+      paths = [ wrapper zshCompletion ];
+      postBuild = ''
+        mkdir -p $out/share
+        ln -s ${devpod}/share/bash-completion ${devpod}/share/fish $out/share/
+      '';
+    })
+  ];
 
   home.activation.devpod = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     devpod_setup() {
