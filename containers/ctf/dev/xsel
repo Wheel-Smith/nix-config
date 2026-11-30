@@ -1,5 +1,5 @@
 #!/bin/sh
-# Stand-in for xsel, which opencode (clipboardy) calls to copy. There is no X
+# Stand-in for xsel, which clipboardy-based tools call to copy. There is no X
 # display in here, so hand the text to tmux instead: `load-buffer -w` forwards
 # it to the Mac clipboard via OSC 52, the same path tmux's own copies take.
 # Programs' raw OSC 52 escapes stay blocked (set-clipboard external), so text

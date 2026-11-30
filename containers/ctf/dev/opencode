@@ -1,0 +1,14 @@
+#!/bin/sh
+# OpenCode copies on select by writing OSC 52 wrapped in tmux passthrough
+# (DCS tmux;...). tmux drops that unless the pane allows passthrough, so copies
+# never reached the Mac. Allow it for OpenCode's own pane, only while it runs;
+# every other pane keeps passthrough off and set-clipboard external, so text a
+# target prints still cannot write the Mac clipboard.
+real=/usr/local/lib/node_modules/@opencode/cli/bin/opencode.exe
+
+[ -n "${TMUX_PANE:-}" ] || exec "$real" "$@"
+
+tmux set -p -t "$TMUX_PANE" allow-passthrough on 2>/dev/null
+trap 'tmux set -p -u -t "$TMUX_PANE" allow-passthrough 2>/dev/null' EXIT
+trap 'exit 130' INT TERM HUP
+"$real" "$@"
