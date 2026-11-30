@@ -10,6 +10,8 @@
     };
 
     brews = [
+      # A formula, not nixpkgs: the Homebrew build has the Metal backend.
+      "hashcat"
       "lazyssh"
       # "llama.cpp"
       "mole"
@@ -34,6 +36,7 @@
       # `claude-code` cask picks them up.
       "claude-code@latest"
       "codex"
+      "chatgpt"
       "crystalfetch"
       "cyberduck"
       "dbeaver-community"
@@ -44,11 +47,18 @@
       "excalidrawz"
       "firefox"
       "ghostty"
+      "google-chrome"
+      "herdr-app"
       # Dropped: unused menu-bar icons are switched off in System Settings →
       # Menu Bar (OmniWM's own Hidden Bar is off, see modules/home/omniwm).
       # "jordanbaird-ice"
       "legcord"
       "libreoffice"
+      # Little Snitch 7 is installed by hand, from the free public beta: the
+      # `little-snitch` cask is still 6.x and would replace it. It updates
+      # itself. Declare the cask once 7 ships there (`little-snitch`).
+      # OmniWM cannot tile its windows: Little Snitch does not expose them to
+      # Accessibility (see modules/home/omniwm), so they always float.
       "localsend"
       "moonlight"
       # Models live in ~/.cache/openwhispr and survive a reinstall.
@@ -64,6 +74,7 @@
       # "chang-07/tap/rascal"
       "reminders-menubar"
       "rustdesk"
+      "sf-symbols"
       "slack"
       "spotify"
       # "stats"
@@ -78,6 +89,7 @@
       # modules/darwin/preferences.nix).
       "vorssaint"
       "whatsapp"
+      "windows-app"
       "wireshark-app"
     ];
 

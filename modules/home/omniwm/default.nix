@@ -43,6 +43,13 @@ let
     (rule "com.mitchellh.ghostty" "3")
   ];
 
+  # Little Snitch (7 beta) needs no rule and cannot get one: its processes do
+  # not list their windows over Accessibility, so OmniWM sees the window appear
+  # (CGS) but finds no AX window to manage and gives up (trace:
+  # `admission_rejected ... reason=retry_exhausted` after `ax_window_missing`).
+  # Its windows are left floating, untouched. A `layout = "tile"` rule changes
+  # nothing; only Little Snitch itself can fix it.
+
   # Small utility windows float instead of being squeezed into a tile. A rule
   # for an app that is not installed is a no-op, so this is shared.
   floatWindowRules = map (bundleId: { inherit bundleId; layout = "float"; }) [

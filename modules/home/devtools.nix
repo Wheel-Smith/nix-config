@@ -17,5 +17,7 @@
     # Line Tools freeze at 3.9.6. Follows nixpkgs' default Python (3.14 today).
     # Projects still pin their own version with uv; this is only the default.
     python3
+    # Python type checker / language server (was a `uv tool install`).
+    pyright
   ];
 }
