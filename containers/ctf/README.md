@@ -2,10 +2,10 @@
 
 Isolated Kali workstation on a VPN tunnel. Lives in `nix-config/containers/ctf`;
 the host side (the `ctf` Colima VM) is `modules/home/ctf.nix`. Your files go in
-`~/ctf/work` (outside any repo).
+`~/projects/ITC8075` (the course folder, mounted at `/work`).
 
 ```
- Mac ── Colima VM "ctf" (mounts only ~/ctf/work)
+ Mac ── Colima VM "ctf" (mounts only ~/projects/ITC8075)
           ├─ gateway  openconnect · nftables kill switch · DNS · egress proxy · key proxy
           └─ dev      Kali + python + opencode   (shares the gateway's network namespace)
  Mac ── host/approvald.py  macOS "allow this host?" dialog
@@ -23,7 +23,7 @@ bin/ctf shell                             # tmux in the dev container; run `open
 
 ## What is enforced
 
-- **Files:** the VM mounts only `~/ctf/work`. Nothing else on the Mac is reachable.
+- **Files:** the VM mounts only `~/projects/ITC8075`. Nothing else on the Mac is reachable.
 - **Network:** gateway output policy is drop. Allowed: the tunnel (`tun0`), root
   to the VPN server only, and the proxy uid to the public internet. If the VPN
   drops, everything stays blocked (kill switch).
@@ -38,7 +38,9 @@ bin/ctf shell                             # tmux in the dev container; run `open
 
 - **Inside the tunnel is unrestricted** (reverse shells need inbound too). The
   agent can touch anything the VPN routes to: stay in scope.
-- **`~/ctf/work` is writable from the lab.** Treat its contents as untrusted; never
+- **Don't make `~/projects/ITC8075` a git repo:** the lab could plant `.git/hooks`
+  that run on the Mac the next time you use git there.
+- **`~/projects/ITC8075` is writable from the lab.** Treat its contents as untrusted; never
   run them on the Mac.
 - **No NET_RAW** on dev, because AF_PACKET sockets bypass nftables. So: `nmap -sT`
   (not `-sS`), no scapy sniffing. ICMP ping works.

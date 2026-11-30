@@ -69,6 +69,8 @@
       # Prefix to C-a
       unbind C-b
       set -g prefix C-a
+      # C-a C-a reaches a nested tmux (the CTF lab's `ctf shell`)
+      bind C-a send-prefix
 
       # Copy-mode (macOS clipboard)
       unbind-key -T copy-mode-vi v
@@ -78,6 +80,10 @@
       bind-key -T copy-mode-vi MouseDragEnd1Pane send-keys -X copy-pipe-and-cancel "pbcopy"
       bind-key -T copy-mode-vi Escape send-keys -X cancel
 
+      # Let programs in panes set the clipboard with OSC 52. Needed for copies
+      # made in a nested tmux with no pbcopy (the CTF lab's `ctf shell`).
+      set -s set-clipboard on
+
       # Send command on double press
       unbind-key -T root C-l
       bind-key -T root C-l send-keys C-l
@@ -86,7 +92,7 @@
       bind r source-file ~/.config/tmux/tmux.conf \; display "Config reloaded!"
 
       # Split panes and remember current path
-      bind '\\' split-window -h -c '#{pane_current_path}'
+      bind \\ split-window -h -c '#{pane_current_path}'
       bind - split-window -v -c '#{pane_current_path}'
 
       # New windows keep current path

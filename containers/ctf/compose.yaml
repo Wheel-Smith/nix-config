@@ -63,7 +63,7 @@ services:
     volumes:
       # The ONLY host directory the lab can see (also the only one the ctf
       # Colima VM mounts, modules/home/ctf.nix). Kept outside the git repo.
-      - ${CTF_WORK:-${HOME}/ctf/work}:/work
+      - ${CTF_WORK:-${HOME}/projects/ITC8075}:/work
       - devhome:/home/ctf
 
 volumes:

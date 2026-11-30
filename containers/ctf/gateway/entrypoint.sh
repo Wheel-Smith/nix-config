@@ -74,8 +74,18 @@ setpriv --reuid=$PROXY_UID --regid=$PROXY_UID --clear-groups \
       python3 /usr/local/bin/proxy.py &
 
 # --- VPN, forever: a dropped tunnel leaves the kill switch in place -----------
+# Retry dropped tunnels, but give up after a few attempts that never brought
+# tun0 up: that is almost always bad credentials, and hammering the server
+# with them gets the account locked.
 trap 'kill $(jobs -p) 2>/dev/null; exit 0' TERM INT
+fails=0
 while true; do
+  if [ "$fails" -ge 3 ]; then
+    echo "VPN login failed $fails times in a row; not retrying." >&2
+    echo "Fix the password (ctf secrets) and restart the lab (ctf down && ctf up)." >&2
+    sleep infinity &
+    wait $!
+  fi
   printf '%s\n' "$VPN_PASSWORD" | openconnect \
     --protocol="${VPN_PROTOCOL:-anyconnect}" \
     --user="$VPN_USER" --passwd-on-stdin --non-inter \
@@ -85,6 +95,8 @@ while true; do
     ${VPN_EXTRA_ARGS:-} \
     "https://$VPN_SERVER:$VPN_PORT" &
   wait $! || true
+  if [ -e /run/ctf/connected ]; then fails=0; else fails=$((fails + 1)); fi
+  rm -f /run/ctf/connected
   echo "openconnect exited; reconnecting in 5s (traffic stays blocked)" >&2
   sleep 5
 done

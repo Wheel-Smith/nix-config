@@ -1,0 +1,13 @@
+#!/bin/sh
+# Stand-in for xsel, which opencode (clipboardy) calls to copy. There is no X
+# display in here, so hand the text to tmux instead: `load-buffer -w` forwards
+# it to the Mac clipboard via OSC 52, the same path tmux's own copies take.
+# Programs' raw OSC 52 escapes stay blocked (set-clipboard external), so text
+# a target prints cannot reach the clipboard; only a command run here can.
+for arg in "$@"; do
+  case $arg in
+    -o | --output) exec tmux save-buffer - 2>/dev/null ;;
+  esac
+done
+[ -n "${TMUX:-}" ] || { echo "xsel: not inside tmux, cannot copy" >&2; exit 1; }
+exec tmux load-buffer -w -

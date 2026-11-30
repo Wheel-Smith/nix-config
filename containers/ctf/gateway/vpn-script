@@ -9,6 +9,7 @@ rc=$?
 case "${reason:-}" in
   connect | reconnect)
     printf '%s\n' "$dns" > /run/ctf/vpn-dns
+    : > /run/ctf/connected # entrypoint: this attempt got past login
     dns-reload
     ;;
   disconnect)

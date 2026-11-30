@@ -9,8 +9,8 @@
 #   colima stop -p ctf      stop it
 #
 # Isolation: unlike `default`/`k8s`, which share ~/projects, this VM sees
-# exactly one host directory, ~/ctf/work (read-write). Nothing else on the
-# Mac (no ~/projects, ~/.ssh, keychain or sops keys) is reachable from the VM
+# exactly one host directory, ~/projects/ITC8075 (read-write). Nothing else
+# on the Mac (no other project, ~/.ssh, keychain or sops keys) is reachable from the VM
 # or any container in it. The SSH agent is not forwarded (inherited
 # forwardAgent = false) and wildcard port forwards are rebound to 127.0.0.1
 # by the shared Lima override in containers.nix.
@@ -21,12 +21,12 @@
 # then start.
 let
   ctfSettings = lib.recursiveUpdate config.services.colima.profiles.default.settings {
-    cpu = 4;
-    memory = 6; # GiB: Kali tools plus the gateway sidecar
+    cpu = 8;
+    memory = 8; # GiB: Kali tools, john/hashcat, plus the gateway sidecar
     disk = 60; # GiB, sparse
     # Replaces the inherited ~/projects mount (lists are not merged).
     mounts = [
-      { location = "~/ctf/work"; writable = true; }
+      { location = "~/projects/ITC8075"; writable = true; }
     ];
   };
 in
@@ -35,7 +35,4 @@ in
     isService = false; # on demand
     settings = ctfSettings;
   };
-
-  # The mount point must exist before the VM starts.
-  home.file."ctf/work/.keep".text = "";
 }

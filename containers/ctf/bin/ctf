@@ -6,11 +6,15 @@ set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 run="$here/.run"
 export DOCKER_CONTEXT=colima-ctf
-export CTF_WORK=$HOME/ctf/work
+export CTF_WORK=$HOME/projects/ITC8075
 compose=(docker compose -f "$here/compose.yaml" --project-directory "$here")
 
 get() { security find-generic-password -a "$USER" -s "ctf-$1" -w 2>/dev/null || true; }
 put() { security add-generic-password -U -a "$USER" -s "ctf-$1" -w; } # prompts, so the value never hits argv
+
+# Compose interpolates the whole file for every subcommand, so the ones that
+# never create containers get placeholders for the required variables.
+placeholders() { export APPROVAL_SECRET=x VPN_SERVER=${VPN_SERVER:-x} VPN_USER=${VPN_USER:-x}; }
 
 vm_running() { colima status -p ctf >/dev/null 2>&1; }
 
@@ -103,12 +107,12 @@ case "${1:-help}" in
     fi
     echo "lab is up: ctf shell"
     ;;
-  shell) exec "${compose[@]}" exec dev tmux new -A -s ctf ;;
-  logs) exec "${compose[@]}" logs -f "${2:-gateway}" ;;
-  allowed) "${compose[@]}" exec gateway cat /var/lib/ctf/allow.txt ;;
-  revoke) "${compose[@]}" exec gateway sh -c "sed -i '/^$2\$/d' /var/lib/ctf/allow.txt" ;;
+  shell) placeholders; exec "${compose[@]}" exec -e TERM=xterm-256color dev tmux new -A -s ctf ;;
+  logs) placeholders; exec "${compose[@]}" logs -f "${2:-gateway}" ;;
+  allowed) placeholders; "${compose[@]}" exec gateway cat /var/lib/ctf/allow.txt ;;
+  revoke) placeholders; "${compose[@]}" exec gateway sh -c "sed -i '/^$2\$/d' /var/lib/ctf/allow.txt" ;;
   down)
-    export APPROVAL_SECRET=x VPN_SERVER=x VPN_USER=x # compose needs them set to parse the file
+    placeholders
     "${compose[@]}" down
     stop_approvald
     [[ ${2:-} == --vm ]] && colima stop -p ctf
