@@ -56,6 +56,10 @@ services:
     user: ctf
     working_dir: /work
     cap_drop: [ALL]
+    # Only for DevPod: its agent enters as root and must switch to `ctf`.
+    # Processes running as ctf get no capabilities from this (their effective
+    # set stays empty, and no-new-privileges blocks setuid binaries).
+    cap_add: [SETUID, SETGID]
     security_opt:
       - no-new-privileges:true
     pids_limit: 4096

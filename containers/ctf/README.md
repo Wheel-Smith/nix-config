@@ -17,9 +17,26 @@ the host side (the `ctf` Colima VM) is `modules/home/ctf.nix`. Your files go in
 cd containers/ctf
 cp .env.example .env && $EDITOR .env     # VPN server, user, protocol
 bin/ctf secrets                           # Keychain: VPN password, API keys
-bin/ctf up
+devpod up ctf                             # or: bin/ctf up
 bin/ctf shell                             # tmux in the dev container; run `opencode`
 ```
+
+## Day to day (DevPod)
+
+The lab is a DevPod workspace like the other dev containers
+(`modules/home/devpod.nix`):
+
+```
+devpod up ctf             start VM, approval daemon, gateway (VPN) and dev
+devpod ssh ctf            plain shell (bin/ctf shell gives the tmux session)
+devpod stop ctf           stop the lab (also stops the approval daemon)
+devpod up ctf --recreate  after changing a Dockerfile or compose.yaml
+```
+
+`devpod` is a wrapper: for `ctf` it runs `bin/ctf devpod ...`, which reads the
+Keychain secrets and resolves the VPN address into its own environment (never
+a file) before handing over to DevPod. The compose project stays `ctf`, so the
+`gwstate`/`devhome` volumes and the other `bin/ctf` commands are unchanged.
 
 ## What is enforced
 
@@ -32,7 +49,11 @@ bin/ctf shell                             # tmux in the dev container; run `open
 - **DNS:** only `CTF_DNS_DOMAINS` resolve, via the VPN's DNS. No DNS tunnelling.
 - **LLM keys:** live only in the gateway; opencode talks to
   `127.0.0.1:8080/{deepseek,openrouter}` with a dummy key.
-- **dev:** non-root, all capabilities dropped, `no-new-privileges`, SSH agent not forwarded.
+- **dev:** non-root, all capabilities dropped except SETUID/SETGID (DevPod's
+  agent enters as root and switches to `ctf`; processes running as `ctf` still
+  have an empty capability set), `no-new-privileges`. DevPod is set to forward
+  no SSH agent, keys, git or docker credentials, and injects its agent from the
+  Mac, so the lab needs no extra egress for it.
 
 ## Known limits (read these)
 

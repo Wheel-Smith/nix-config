@@ -1,0 +1,154 @@
+{ config, lib, pkgs, isWork, ... }:
+# DevPod: one CLI for every dev container, on the Colima VMs from
+# containers.nix (and ctf.nix / the `deepseek` profile below).
+#
+#   devpod up <name>        build/start it (starts its Colima VM if needed)
+#   devpod ssh <name>       shell in it
+#   devpod stop <name>      stop it
+#   devpod list             what exists
+#   devpod up <name> --recreate     after editing its Dockerfile/devcontainer.json
+#   devpod up <name> --ide vscode   open it in VS Code instead of a terminal
+#
+# Any other folder with a devcontainer.json works too:
+#   devpod up ~/projects/foo --provider colima   (then `devpod up foo`)
+#
+# Each Colima profile is its own DevPod provider (`colima`, `colima-ctf`, ...),
+# pinned to that VM's socket, so a workspace always lands in its VM no matter
+# which docker context is active.
+#
+# ~/.devpod is DevPod's own mutable state (workspace list, provider cache), so
+# it is not a Nix file: the activation step below sets the parts we care about
+# on every switch, idempotently.
+let
+  home = config.home.homeDirectory;
+  # This repo's checkout. The ctf lab builds from here.
+  repo = "${home}/projects/nix-config";
+
+  # Known workspaces: `devpod up <name>` works for these from the first run.
+  # `hook` (optional) is a script run as `<hook> devpod <devpod args...>` with
+  # DEVPOD_REAL set; it prepares the environment and then runs DevPod itself.
+  workspaces = {
+    llmverse = { source = "${home}/projects/llmverse"; profile = "default"; };
+    llm-sandbox = { source = "${home}/projects/llm-sandbox"; profile = "default"; };
+    opencode-sandbox = { source = "${home}/projects/opencode-sandbox"; profile = "deepseek"; };
+  } // lib.optionalAttrs (!isWork) {
+    # Keychain secrets, VPN address and the approval daemon have to exist
+    # before compose runs, and must never be written to disk, so bin/ctf does
+    # that part and then hands over to DevPod (see containers/ctf/README.md).
+    ctf = {
+      source = "${repo}/containers/ctf";
+      profile = "ctf";
+      hook = "${repo}/containers/ctf/bin/ctf";
+    };
+  };
+
+  # Every Colima profile declared anywhere becomes a provider.
+  profiles = lib.attrNames config.services.colima.profiles;
+  providerName = p: if p == "default" then "colima" else "colima-${p}";
+  socket = p: "${config.services.colima.colimaHomeDir}/${p}/docker.sock";
+
+  devpod = pkgs.devpod;
+  colima = lib.getExe config.services.colima.package;
+
+  workspaceCases = lib.concatStrings (lib.mapAttrsToList (name: ws: ''
+    ${lib.escapeShellArg name})
+      source=${lib.escapeShellArg ws.source}
+      profile=${lib.escapeShellArg ws.profile}
+      hook=${lib.escapeShellArg (ws.hook or "")}
+      ;;
+  '') workspaces);
+
+  wrapper = pkgs.writeShellScriptBin "devpod" ''
+    real=${devpod}/bin/devpod
+    cmd=''${1:-}
+    name=''${2:-}
+    source="" profile="" hook=""
+    case $name in
+    ${workspaceCases}
+      *) exec "$real" "$@" ;;
+    esac
+
+    if [ "$profile" = default ]; then provider=colima; else provider=colima-$profile; fi
+
+    case $cmd in
+      up | build | ssh)
+        # The workspace's VM must be up before DevPod talks to its socket.
+        if ! ${colima} status -p "$profile" >/dev/null 2>&1; then
+          echo "starting Colima VM '$profile'..." >&2
+          ${colima} start -p "$profile" || exit 1
+        fi
+        ;;
+    esac
+    case $cmd in
+      up | build)
+        # `devpod up <name>` -> `devpod up <source> --id <name> --provider <p>`,
+        # so it works before the workspace exists and always hits the right VM.
+        shift 2
+        set -- "$cmd" "$source" --id "$name" --provider "$provider" "$@"
+        ;;
+    esac
+
+    # Compose workspaces keep their own project name (and so their volumes),
+    # instead of DevPod's generated one.
+    export COMPOSE_PROJECT_NAME=$name
+
+    if [ -n "$hook" ]; then
+      export DEVPOD_REAL=$real
+      exec "$hook" devpod "$@"
+    fi
+    exec "$real" "$@"
+  '';
+
+  # Sandboxes must not get the Mac's credentials: DevPod forwards the SSH agent,
+  # adds your SSH keys to it, and injects git and docker credentials by default.
+  contextOptions = {
+    TELEMETRY = "false";
+    SSH_AGENT_FORWARDING = "false";
+    SSH_ADD_PRIVATE_KEYS = "false";
+    SSH_INJECT_GIT_CREDENTIALS = "false";
+    SSH_INJECT_DOCKER_CREDENTIALS = "false";
+    GIT_SSH_SIGNATURE_FORWARDING = "false";
+    GPG_AGENT_FORWARDING = "false";
+    # DevPod adds `Host <name>.devpod` blocks to this file. Not ~/.ssh/config:
+    # on beast that file is re-rendered by sops on every switch (secrets.nix),
+    # and scripts/ssh-sync.sh would copy DevPod's blocks into the secret.
+    SSH_CONFIG_PATH = "${home}/.devpod/ssh_config";
+  };
+in
+{
+  home.packages = [ wrapper ];
+
+  home.activation.devpod = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    devpod_setup() {
+      local d=${devpod}/bin/devpod jq=${lib.getExe pkgs.jq} have
+      $d context set-options ${lib.concatStringsSep " " (lib.mapAttrsToList (k: v: "-o ${k}=${lib.escapeShellArg v}") contextOptions)} >/dev/null || return 1
+      $d ide use none >/dev/null || return 1
+      have=$($d provider list --output json 2>/dev/null || echo '{}')
+      ${lib.concatMapStrings (p: ''
+        if printf '%s' "$have" | $jq -e 'has("${providerName p}")' >/dev/null; then
+          $d provider set-options ${providerName p} -o DOCKER_HOST=unix://${socket p} >/dev/null || return 1
+        else
+          $d provider add docker --name ${providerName p} -o DOCKER_HOST=unix://${socket p} >/dev/null || return 1
+        fi
+      '') profiles}
+      # The last `provider add` becomes the default; the everyday VM should be.
+      $d provider use colima >/dev/null || return 1
+    }
+    if [ -z "''${DRY_RUN:-}" ]; then
+      devpod_setup || echo "devpod: setup failed; rerun the switch or check 'devpod provider list'" >&2
+    fi
+  '';
+
+  # opencode-sandbox's VM (gluetun + opencode). Like ctf, it sees only its own
+  # project folder. Sizes match the VM that already exists, so it is adopted
+  # as-is (disk only changes on a fresh VM).
+  services.colima.profiles.deepseek = {
+    isService = false;
+    settings = lib.recursiveUpdate config.services.colima.profiles.default.settings {
+      cpu = 2;
+      memory = 2;
+      disk = 20;
+      mounts = [ { location = "~/projects/opencode-sandbox"; writable = true; } ];
+    };
+  };
+}

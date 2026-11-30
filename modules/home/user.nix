@@ -3,6 +3,7 @@
   imports = [
     ./packages.nix
     ./containers.nix
+    ./devpod.nix
     ./zsh.nix
     ./starship.nix
     ./git.nix

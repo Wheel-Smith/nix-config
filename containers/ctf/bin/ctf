@@ -73,13 +73,10 @@ stop_approvald() {
   rm -f "$run/approvald.pid"
 }
 
-case "${1:-help}" in
-  secrets)
-    echo "VPN password:"; put vpn-password
-    echo "OpenRouter API key (spend-capped; empty line to skip):"; put openrouter || true
-    echo "DeepSeek API key (spend-capped; empty line to skip):"; put deepseek || true
-    ;;
-  up)
+# Everything compose needs before the lab can start: .env, the VPN server's
+# public address, the VM, Keychain secrets (exported into this process only)
+# and the approval daemon.
+prepare() {
     [[ -f $here/.env ]] || { echo "create $here/.env from .env.example" >&2; exit 1; }
     mkdir -p "$CTF_WORK"
     set -a; source "$here/.env"; set +a
@@ -100,20 +97,48 @@ case "${1:-help}" in
     fi
     export VPN_PASSWORD=$(get vpn-password) OPENROUTER_API_KEY=$(get openrouter) DEEPSEEK_API_KEY=$(get deepseek)
     start_approvald
-    if ! "${compose[@]}" up -d --build --wait; then
-      echo "--- gateway log (last 20 lines) ---" >&2
-      "${compose[@]}" logs --no-log-prefix --tail 20 gateway >&2 || true
-      exit 1
-    fi
-    echo "lab is up: ctf shell"
+}
+
+case "${1:-help}" in
+  secrets)
+    echo "VPN password:"; put vpn-password
+    echo "OpenRouter API key (spend-capped; empty line to skip):"; put openrouter || true
+    echo "DeepSeek API key (spend-capped; empty line to skip):"; put deepseek || true
+    ;;
+  # The lab is a DevPod workspace: `devpod up ctf` == `ctf up`. The `devpod`
+  # wrapper (modules/home/devpod.nix) calls back in here as
+  # `ctf devpod <devpod args>` so the secrets reach compose via the
+  # environment, never a file.
+  up) exec devpod up ctf "${@:2}" ;;
+  devpod)
+    shift
+    [[ -n ${DEVPOD_REAL:-} ]] || { echo "run 'devpod $*' instead" >&2; exit 1; }
+    export COMPOSE_PROJECT_NAME=ctf
+    case ${1:-} in
+      up | build) prepare ;;
+      *) placeholders ;;
+    esac
+    rc=0
+    "$DEVPOD_REAL" "$@" || rc=$?
+    case ${1:-} in
+      up)
+        if [[ $rc -ne 0 ]]; then
+          echo "--- gateway log (last 20 lines) ---" >&2
+          "${compose[@]}" logs --no-log-prefix --tail 20 gateway >&2 || true
+        else
+          echo "lab is up: ctf shell (tmux) or devpod ssh ctf"
+        fi
+        ;;
+      stop | delete) [[ $rc -eq 0 ]] && stop_approvald ;;
+    esac
+    exit $rc
     ;;
   shell) placeholders; exec "${compose[@]}" exec -e TERM=xterm-256color dev tmux new -A -s ctf ;;
   logs) placeholders; exec "${compose[@]}" logs -f "${2:-gateway}" ;;
   allowed) placeholders; "${compose[@]}" exec gateway cat /var/lib/ctf/allow.txt ;;
   revoke) placeholders; "${compose[@]}" exec gateway sh -c "sed -i '/^$2\$/d' /var/lib/ctf/allow.txt" ;;
   down)
-    placeholders
-    "${compose[@]}" down
+    devpod stop ctf
     stop_approvald
     [[ ${2:-} == --vm ]] && colima stop -p ctf
     ;;
@@ -121,6 +146,7 @@ case "${1:-help}" in
     cat <<EOF
 ctf secrets        store VPN password + API keys in the Keychain
 ctf up             start VM, approval daemon, gateway (VPN) and dev container
+                   (same as: devpod up ctf)
 ctf shell          tmux session in the dev container
 ctf logs [svc]     follow gateway (default) or dev logs
 ctf allowed        list "always allow" hosts
