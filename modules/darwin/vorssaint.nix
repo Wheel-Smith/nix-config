@@ -34,6 +34,7 @@ let
     "smoothScroll" "mouseAcceleration" "mixer" "keepAwake" "screenshot" "screenRecorder"
     "portManager" "notch" "notchCalendar" "notchNotifications" "notchGestures" "notchTimer"
     "notchAccessories" "notchLyrics" "notchQueue" "notchLiveEqualizer" "notchDownloads"
+    "scratchpad"
     "notchWatch" "notchMascot" "monitorCPU" "monitorGPU" "monitorMemory" "monitorNetwork"
     "monitorDisk" "monitorPower" "brightness" "screenOCR" "notchAgents"
   ];
@@ -52,6 +53,9 @@ let
     "notchAccessories" "notchLyrics" "notchQueue" "notchLiveEqualizer" "notchDownloads"
     "notchAgents" "notchWatch" "notchMascot" "monitorCPU" "monitorGPU" "monitorMemory"
     "monitorNetwork" "monitorDisk" "monitorPower" "connectedDevices" "fanControl"
+    # Added in 3.4.3/3.4.4: modifier+wheel pinch zoom, modifier+wheel faster
+    # scrolling, and a Quit apps panel. Declared so they stay off.
+    "scrollZoom" "scrollSpeed" "quitApps"
   ];
 
   # Feature -> its on/off key, for the features that have one (names taken
@@ -100,8 +104,32 @@ in
       screenshotSaveFolder = "/Users/${username}/Documents/screenshots";
       recorderSaveFolder = "/Users/${username}/Documents/recordings";
       screenshotPreviewEnabled = true;
+      # Screen OCR (copy text from a region) on Cmd+Shift+3 (key code 20),
+      # with the capture chooser. That is macOS's own "save screen as file"
+      # shortcut (symbolic hotkey 28): Vorssaint takes it over and suppresses
+      # it itself at runtime, recorded in the two lists below, so
+      # com.apple.symbolichotkeys is not touched.
+      screenOCRShortcutEnabled = true;
+      screenOCRShortcut = "shift+command:20";
+      screenOCRShowCaptureMenuOnShortcut = true;
+      systemShortcutTakeOverKeys = [ "screenOCRShortcut" ];
+      systemShortcutsSuppressed = [ 28 ];
       # Screenshot and recording controls in the notch panel.
       notchCapture = true;
+      # Notch (Dynamic Island) layout: the large size, opens on hover, a
+      # Pomodoro timer with 30-minute focus blocks, AI agent usage for today.
+      # The app panel stays; clipboard, camera, keyboard backlight and
+      # track-change popups are off.
+      notchSize = "spacious";
+      notchOpenOnHover = true;
+      notchTimerMode = "pomodoro";
+      notchPomodoroFocusMinutes = 30;
+      notchAgentsPeriod = "today";
+      notchAppPanel = true;
+      notchClipboard = false;
+      notchCameraEnabled = false;
+      notchKeyboardLight = false;
+      notchTrackChange = false;
       # Liquid glass for the Dynamic Island and for other windows and panels.
       notchLiquidGlassEnabled = true;
       liquidGlassEnabled = true;
