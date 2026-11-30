@@ -6,7 +6,12 @@
 # target prints still cannot write the Mac clipboard.
 real=/usr/local/lib/node_modules/@opencode/cli/bin/opencode.exe
 
-[ -n "${TMUX_PANE:-}" ] || exec "$real" "$@"
+# Only the interactive TUI. OpenCode also starts itself through PATH as a
+# background service (no terminal, but it inherits TMUX_PANE); that copy
+# exiting must not switch passthrough back off under the running TUI.
+if [ -z "${TMUX_PANE:-}" ] || ! [ -t 0 ] || ! [ -t 1 ]; then
+  exec "$real" "$@"
+fi
 
 tmux set -p -t "$TMUX_PANE" allow-passthrough on 2>/dev/null
 trap 'tmux set -p -u -t "$TMUX_PANE" allow-passthrough 2>/dev/null' EXIT
