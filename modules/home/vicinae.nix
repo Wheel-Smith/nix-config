@@ -18,6 +18,24 @@
     '';
   };
 
+  # Vicinae unpacks its extension runner into $TMPDIR/vicinae once, at launch.
+  # macOS deletes $TMPDIR files left untouched for 3 days, so a long-running
+  # Vicinae loses it and every Raycast extension (GIF Search...) then crashes
+  # with "Cannot find module .../T/vicinae/extension-manager.js" until Vicinae
+  # is restarted. Touch the files twice a day so they never look stale.
+  launchd.agents.vicinae-tmp-keepalive = {
+    enable = true;
+    config = {
+      ProgramArguments = [
+        "/bin/sh"
+        "-c"
+        ''d="$(/usr/bin/getconf DARWIN_USER_TEMP_DIR)vicinae"; [ -d "$d" ] && /usr/bin/find "$d" -exec /usr/bin/touch {} +; exit 0''
+      ];
+      StartInterval = 43200;
+      RunAtLoad = true;
+    };
+  };
+
   home.activation = {
     initialiseVicinaeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       vicinae_dir="${config.home.homeDirectory}/.config/vicinae"
