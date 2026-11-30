@@ -27,11 +27,14 @@ let
   # Known workspaces: `devpod up <name>` works for these from the first run.
   # `hook` (optional) is a script run as `<hook> devpod <devpod args...>` with
   # DEVPOD_REAL set; it prepares the environment and then runs DevPod itself.
-  workspaces = {
+  #
+  # All personal projects, so the work Mac has none: there DevPod is the same
+  # CLI with the same defaults and providers, and a project is registered the
+  # first time with `devpod up <path>` (then `devpod up <name>`).
+  workspaces = lib.optionalAttrs (!isWork) {
     llmverse = { source = "${home}/projects/llmverse"; profile = "default"; };
     llm-sandbox = { source = "${home}/projects/llm-sandbox"; profile = "default"; };
     opencode-sandbox = { source = "${home}/projects/opencode-sandbox"; profile = "deepseek"; };
-  } // lib.optionalAttrs (!isWork) {
     # Keychain secrets, VPN address and the approval daemon have to exist
     # before compose runs, and must never be written to disk, so bin/ctf does
     # that part and then hands over to DevPod (see containers/ctf/README.md).
@@ -139,10 +142,10 @@ in
     fi
   '';
 
-  # opencode-sandbox's VM (gluetun + opencode). Like ctf, it sees only its own
-  # project folder. Sizes match the VM that already exists, so it is adopted
-  # as-is (disk only changes on a fresh VM).
-  services.colima.profiles.deepseek = {
+  # opencode-sandbox's VM (gluetun + opencode), personal Mac only. Like ctf, it
+  # sees only its own project folder. Sizes match the VM that already exists,
+  # so it is adopted as-is (disk only changes on a fresh VM).
+  services.colima.profiles.deepseek = lib.mkIf (!isWork) {
     isService = false;
     settings = lib.recursiveUpdate config.services.colima.profiles.default.settings {
       cpu = 2;
