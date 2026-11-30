@@ -115,7 +115,9 @@ case "${1:-help}" in
     [[ -n ${DEVPOD_REAL:-} ]] || { echo "run 'devpod $*' instead" >&2; exit 1; }
     export COMPOSE_PROJECT_NAME=ctf
     case ${1:-} in
-      up | build) prepare ;;
+      # `ssh` on a stopped workspace makes DevPod start it with compose, so it
+      # needs the real secrets too or the gateway comes up without a password.
+      up | build | ssh) prepare ;;
       *) placeholders ;;
     esac
     # DevPod ignores the devcontainer's workspaceFolder for compose and starts
