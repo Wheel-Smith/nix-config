@@ -48,7 +48,11 @@ let
   # Every Colima profile declared anywhere becomes a provider.
   profiles = lib.attrNames config.services.colima.profiles;
   providerName = p: if p == "default" then "colima" else "colima-${p}";
-  socket = p: "${config.services.colima.colimaHomeDir}/${p}/docker.sock";
+  # colimaHomeDir is relative to $HOME (".colima"). A relative socket only
+  # worked when devpod happened to run from ~.
+  colimaHome = let d = config.services.colima.colimaHomeDir; in
+    if lib.hasPrefix "/" d then d else "${home}/${d}";
+  socket = p: "${colimaHome}/${p}/docker.sock";
 
   devpod = pkgs.devpod;
   colima = lib.getExe config.services.colima.package;
@@ -68,6 +72,29 @@ let
     cmd=''${1:-}
     name=''${2:-}
     source="" profile="" hook=""
+
+    # `devpod list` shows only workspaces created so far; also name the known
+    # ones you can `devpod up` that do not exist yet.
+    if { [ "$cmd" = list ] || [ "$cmd" = ls ]; } && [ $# -eq 1 ]; then
+      "$real" list
+      created=$("$real" list --output json 2>/dev/null)
+      missing=""
+      for n in ${lib.escapeShellArgs (lib.attrNames workspaces)}; do
+        printf '%s' "$created" | grep -q "\"id\": *\"$n\"" || missing="$missing $n"
+      done
+      [ -n "$missing" ] && echo "  not created yet (devpod up <name>):$missing"
+      exit 0
+    fi
+
+    # `devpod ssh` hands the container this terminal's TERM (it overrides
+    # --set-env TERM). Straight from Ghostty that is xterm-ghostty, which no
+    # container image has terminfo for, so tmux refuses to start ("missing or
+    # unsuitable terminal") and vim/less misdraw. Inside the Mac's tmux it is
+    # tmux-256color, which images do have.
+    if [ "$cmd" = ssh ] && [ "''${TERM:-}" = xterm-ghostty ]; then
+      export TERM=xterm-256color
+    fi
+
     case $name in
     ${workspaceCases}
       *) exec "$real" "$@" ;;
@@ -99,9 +126,20 @@ let
 
     if [ -n "$hook" ]; then
       export DEVPOD_REAL=$real
-      exec "$hook" devpod "$@"
+      set -- "$hook" devpod "$@"
+    else
+      set -- "$real" "$@"
     fi
-    exec "$real" "$@"
+    case $cmd in
+      stop | delete)
+        # Then stop the VM too if nothing else runs on it (colima-idle.nix).
+        rc=0
+        "$@" || rc=$?
+        if [ $rc -eq 0 ]; then colima-stop-if-idle "$profile"; fi
+        exit $rc
+        ;;
+    esac
+    exec "$@"
   '';
 
   # Sandboxes must not get the Mac's credentials: DevPod forwards the SSH agent,

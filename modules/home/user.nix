@@ -4,6 +4,7 @@
     ./packages.nix
     ./containers.nix
     ./devpod.nix
+    ./colima-idle.nix
     ./zsh.nix
     ./starship.nix
     ./git.nix
