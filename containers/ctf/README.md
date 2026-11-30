@@ -1,13 +1,13 @@
 # CTF lab
 
-Isolated Kali workstation on a VPN tunnel. Lives in `nix-config/containers/ctf`;
+Isolated slim Debian workstation on a VPN tunnel. Lives in `nix-config/containers/ctf`;
 the host side (the `ctf` Colima VM) is `modules/home/ctf.nix`. Your files go in
 `~/projects/ITC8075` (the course folder, mounted at `/work`).
 
 ```
  Mac ── Colima VM "ctf" (mounts only ~/projects/ITC8075)
           ├─ gateway  openconnect · nftables kill switch · DNS · egress proxy · key proxy
-          └─ dev      Kali + python + opencode   (shares the gateway's network namespace)
+          └─ dev      Debian slim + opencode     (shares the gateway's network namespace)
  Mac ── host/approvald.py  macOS "allow this host?" dialog
 ```
 
@@ -54,6 +54,32 @@ a file) before handing over to DevPod. The compose project stays `ctf`, so the
   have an empty capability set), `no-new-privileges`. DevPod is set to forward
   no SSH agent, keys, git or docker credentials, and injects its agent from the
   Mac, so the lab needs no extra egress for it.
+
+## Devpod image
+
+`dev/Dockerfile`, on `node:24-trixie-slim`. It used to be Kali (8.5 GB, ~1240
+packages) and is now ~1 GB, about 180 packages, most of it OpenCode's own binary.
+Day to day the lab is opencode plus markdown; the attack tooling was a fallback,
+and the Kali VM already has all of it.
+
+- **In the image:** opencode (pinned, `@opencode/cli`), bash, tmux, git, nano,
+  less, jq, ripgrep, rsync, zip/unzip, file, python3 (no pip/venv), ssh client;
+  for small checks over the VPN: nmap, dig, curl, nc, ip, ping.
+- **On the Kali VM instead:** metasploit, john, hashcat, wordlists,
+  gobuster/ffuf, impacket/nxc, static analysis (pefile, objdump, binwalk, 7z),
+  sudo. Run them there and paste the output back.
+- **VPN:** not part of this image. The gateway container runs openconnect and
+  dev shares its network namespace, which is where `tun0` comes from.
+- **No root:** no sudo, no capabilities, `no-new-privileges` (see above).
+  nmap runs unprivileged and does connect scans by itself, no wrapper.
+- **Adding a tool for now:** drop a static binary in `~/bin` (`/home/ctf` is a
+  volume, so it survives a rebuild) or in `/work`. There is no apt (needs root)
+  and no pip in the lab.
+- **Adding a tool permanently:** add it to the apt line in `dev/Dockerfile`, then
+  `devpod up ctf --recreate`.
+- Checks after a rebuild: `opencode --version`, `ip -br addr` shows `tun0`,
+  `ping`/`nmap -Pn -p22` reach the Kali VM, `touch /work/x && rm /work/x`, and
+  selecting text in opencode inside tmux lands on the Mac clipboard.
 
 ## Known limits (read these)
 

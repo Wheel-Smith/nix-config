@@ -1,7 +1,7 @@
 { config, lib, ... }:
 # Isolated CTF lab: its own Colima VM, the `ctf` profile.
 #
-# The dev container itself (Kali, VPN gateway sidecar, firewall, approval
+# The dev container itself (Debian slim, VPN gateway sidecar, firewall, approval
 # daemon) lives in containers/ctf (compose.yaml + devcontainer.json).
 # This file only provides the VM boundary it runs inside:
 #
@@ -22,7 +22,7 @@
 let
   ctfSettings = lib.recursiveUpdate config.services.colima.profiles.default.settings {
     cpu = 8;
-    memory = 8; # GiB: Kali tools, john/hashcat, plus the gateway sidecar
+    memory = 8; # GiB: dev (opencode) plus the gateway sidecar
     disk = 60; # GiB, sparse
     # Replaces the inherited ~/projects mount (lists are not merged).
     mounts = [

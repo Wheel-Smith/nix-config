@@ -3,7 +3,7 @@ name: ctf
 # Two containers sharing ONE network namespace:
 #   gateway  holds the VPN, the firewall (kill switch), DNS and the egress proxy.
 #            The only container with NET_ADMIN.
-#   dev      the Kali workstation. Joins the gateway's netns, so every packet it
+#   dev      the slim Debian workstation. Joins the gateway's netns, so every packet it
 #            sends hits the gateway's firewall, and it has no capability to
 #            change it.
 services:
