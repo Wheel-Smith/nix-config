@@ -64,6 +64,10 @@ services:
       - no-new-privileges:true
     pids_limit: 4096
     command: sleep infinity
+    environment:
+      # DevPod's agent in here ignores the Mac's TELEMETRY=false and phones
+      # analytics.loft.rocks (the proxy asks); this is its own off switch.
+      DEVPOD_DISABLE_TELEMETRY: "true"
     volumes:
       # The ONLY host directory the lab can see (also the only one the ctf
       # Colima VM mounts, modules/home/ctf.nix). Kept outside the git repo.

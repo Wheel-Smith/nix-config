@@ -118,8 +118,13 @@ case "${1:-help}" in
       up | build) prepare ;;
       *) placeholders ;;
     esac
+    # DevPod ignores the devcontainer's workspaceFolder for compose and starts
+    # shells in /workspaces/ctf, which does not exist.
+    if [[ ${1:-} == ssh && " $* " != *" --workdir"* ]]; then set -- "$@" --workdir /work; fi
     rc=0
-    "$DEVPOD_REAL" "$@" || rc=$?
+    # DevPod copies the Mac's git user.name/email into the lab's ~/.gitconfig
+    # whatever SSH_INJECT_GIT_CREDENTIALS says; give it no identity to copy.
+    GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 "$DEVPOD_REAL" "$@" || rc=$?
     case ${1:-} in
       up)
         if [[ $rc -ne 0 ]]; then

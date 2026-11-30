@@ -63,6 +63,8 @@ let
 
   wrapper = pkgs.writeShellScriptBin "devpod" ''
     real=${devpod}/bin/devpod
+    # Belt and braces next to the TELEMETRY context option.
+    export DEVPOD_DISABLE_TELEMETRY=true
     cmd=''${1:-}
     name=''${2:-}
     source="" profile="" hook=""
