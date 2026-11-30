@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Egress proxy for the CTF lab (runs as the unprivileged `proxy` uid).
 
-:3128  forward proxy (HTTP CONNECT + plain http://). Every destination host not
+:3128  forward proxy (HTTP CONNECT + plain http://, ports 80/443 only). Every host not
        already allowed asks the host-side approval daemon (macOS dialog):
        allow this session / always allow / deny. Names are resolved HERE, over the
        public internet; destinations that resolve to private/loopback space are
@@ -39,6 +39,7 @@ resolver.nameservers = ["1.1.1.1", "9.9.9.9"]
 resolver.lifetime = 5
 
 HOST_RE = re.compile(r"^[A-Za-z0-9._-]{1,253}$")
+WEB_PORTS = {80, 443}
 locks: dict[str, asyncio.Lock] = {}
 denied_until: dict[str, float] = {}
 session_allowed: set[str] = set()
@@ -174,6 +175,10 @@ async def handle_forward(cr, cw):
             host, port, path = m.group(1), int(m.group(2) or 80), m.group(3) or "/"
         if not HOST_RE.match(host):
             return reply(cw, 400, "bad host")
+        # Web only. Approvals are per host, so without this, allowing
+        # github.com for HTTPS also opened SSH (and any other port) to it.
+        if port not in WEB_PORTS:
+            return reply(cw, 403, "only ports 80 and 443 are proxied")
         try:
             if not ipaddress.ip_address(host).is_global:  # never ask about private IPs
                 return reply(cw, 403, "private addresses are not proxied")

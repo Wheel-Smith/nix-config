@@ -46,6 +46,9 @@ a file) before handing over to DevPod. The compose project stays `ctf`, so the
   drops, everything stays blocked (kill switch).
 - **New hosts:** any non-tunnel destination goes through the proxy and pops a
   dialog on the Mac: Deny / Allow this session / Always allow (`bin/ctf allowed`).
+  Web ports only (80, 443); anything else is refused without asking. Every host
+  you allow is a way out for whatever runs in the lab, opencode included: deny
+  what you did not ask for (an agent "testing the proxy" is not a reason).
 - **DNS:** only `CTF_DNS_DOMAINS` resolve, via the VPN's DNS. No DNS tunnelling.
 - **LLM keys:** live only in the gateway; opencode talks to
   `127.0.0.1:8080/{deepseek,openrouter}` with a dummy key.
@@ -88,7 +91,9 @@ and the Kali VM already has all of it.
 - **Don't make `~/projects/ITC8075` a git repo:** the lab could plant `.git/hooks`
   that run on the Mac the next time you use git there.
 - **`~/projects/ITC8075` is writable from the lab.** Treat its contents as untrusted; never
-  run them on the Mac.
+  run them on the Mac. That includes symlinks: the lab can plant one pointing at
+  any Mac path, and a Mac tool that follows it (Finder preview, an editor, `cp -r`)
+  reads the real file.
 - **No NET_RAW** on dev, because AF_PACKET sockets bypass nftables. So: `nmap -sT`
   (not `-sS`), no scapy sniffing. ICMP ping works.
 - The dev container's `NO_PROXY` sends private ranges around the proxy; extend
