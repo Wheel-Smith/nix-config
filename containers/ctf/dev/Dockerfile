@@ -29,8 +29,11 @@ RUN python3 -m venv --system-site-packages /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir z3-solver
 
 # opencode, configured for the gateway's key-injecting reverse proxy.
-RUN npm install -g opencode-ai \
-    && (cd /usr/local/lib/node_modules/opencode-ai && node postinstall.mjs)
+# OpenCode 2 is @opencode/cli (opencode-ai stopped at 1.x). Pinned: the lab
+# can't self-update (no root, no registry egress) and a pin busts the layer
+# cache, so bump it here to upgrade.
+RUN npm install -g @opencode/cli@2.4.3 \
+    && (cd /usr/local/lib/node_modules/@opencode/cli && node postinstall.mjs)
 COPY opencode.json /etc/ctf/opencode.json
 
 RUN useradd -m -u 1000 -s /bin/bash ctf
