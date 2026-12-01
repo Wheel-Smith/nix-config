@@ -26,6 +26,9 @@ in
     FXPreferredViewStyle = "clmv";
   };
 
+  # No .DS_Store litter on SMB/AFP shares (the homelab NAS, work shares).
+  system.defaults.CustomUserPreferences."com.apple.desktopservices".DSDontWriteNetworkStores = true;
+
   # Runs as the user on the exported preferences, so cfprefsd sees the
   # change; Finder restarts only when a value actually changed.
   system.activationScripts.postActivation.text = ''
