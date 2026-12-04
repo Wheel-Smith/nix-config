@@ -30,7 +30,9 @@
   # Browser tests for personal projects; nothing on the work Mac needs them.
   ++ lib.optional (!isWork) ./playwright.nix
   # CTF lab VM (its own Colima profile); personal Mac only.
-  ++ lib.optional (!isWork) ./ctf.nix;
+  ++ lib.optional (!isWork) ./ctf.nix
+  # Rex terminal CLI and config; the app is only installed on beast.
+  ++ lib.optional (!isWork) ./rex.nix;
 
   # Darwin defaults to ~/Library/Application Support for app configs, and several
   # home-manager modules branch on this flag to decide where to write. lazygit is

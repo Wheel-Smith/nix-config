@@ -58,6 +58,15 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Rex terminal (superlogical.com/rex): the CLI, terminfo and home-manager
+    # module. The flake repackages the release binary, so following our nixpkgs
+    # only avoids a second nixpkgs download. Rex.app itself is not here: it has
+    # no cask and updates itself (modules/home/rex.nix explains the split).
+    rex = {
+      url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # azure-cli depends on python fabric, which nixpkgs marks broken since the
     # invoke 3 bump (https://github.com/fabric/fabric/issues/2376, 2026-10-20), so
     # evaluating the whole system fails. Only azure-cli comes from this pinned

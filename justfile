@@ -5,6 +5,10 @@
 # Override with `just host=<name> switch` if you ever need to force one.
 host := if `id -un` == "rattatui" { "beast" } else { "work" }
 
+# Rex tab status for long runs (modules/home/rex.nix). Empty where rex-status
+# isn't installed (the work Mac, a fresh machine), so recipes run unwrapped.
+rex_status := if `command -v rex-status || true` != "" { "rex-status wrap switch --" } else { "" }
+
 # List available recipes (default when you just run `just`)
 default:
     @just --list
@@ -33,7 +37,7 @@ diff:
 # only part of itself. That state is otherwise invisible until something
 # downstream looks stale days later.
 switch: ssh-sync
-    sudo darwin-rebuild switch --flake .#{{host}}
+    {{rex_status}} sudo darwin-rebuild switch --flake .#{{host}}
     @./scripts/switch-applied.sh
 
 # First-ever activation on a fresh machine (darwin-rebuild not on PATH yet)

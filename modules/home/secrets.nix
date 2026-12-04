@@ -59,7 +59,14 @@
     ssh_config = {
       path = "${config.home.homeDirectory}/.ssh/config";
       mode = "0600";
+      # The two Rex Includes are the ssh guard programs.rex would add through
+      # programs.ssh (see rex.nix). They must come before every Host block:
+      # the guard is a Match block, and ssh keeps the first TERM it sees.
       content = ''
+        # Rex ssh guard: the account's own guard, then the packaged one.
+        Include ${config.home.homeDirectory}/.config/rex/ssh_config
+        Include ${config.programs.rex.package}/share/rex/ssh_config.d/50-rex.conf
+
         ${config.sops.placeholder.ssh_config}
 
         # Git-only host configuration lives in a separate Include so LazySSH
