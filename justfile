@@ -102,13 +102,19 @@ omniwm-keys filter="":
 rollback:
     sudo darwin-rebuild rollback
 
+# Updates go through GitHub's API, which allows few unauthenticated requests
+# per hour (shared by everyone on the same IP), so they hit "API rate limit
+# exceeded". gh's token, when gh is logged in, lifts that limit. It goes in through
+# NIX_CONFIG at run time, never into the store or a config file.
+gh_nix_config := 'if t=$(gh auth token 2>/dev/null); then export NIX_CONFIG="access-tokens = github.com=$t"; fi'
+
 # Update all flake inputs and re-lock
 update:
-    nix flake update
+    {{gh_nix_config}}; nix flake update
 
 # Update a single input, e.g. `just update-input nixpkgs`
 update-input input:
-    nix flake update {{input}}
+    {{gh_nix_config}}; nix flake update {{input}}
 
 # Upgrade installed formulae/casks. Do NOT run `brew update` here: nix-homebrew
 # pins taps as read-only /nix/store paths (mutableTaps = false), so `brew
