@@ -5,6 +5,10 @@
 # Override with `just host=<name> switch` if you ever need to force one.
 host := if `id -un` == "rattatui" { "beast" } else { "work" }
 
+# Rex tab status for long runs (modules/home/rex.nix). Empty where rex-status
+# isn't installed (the work Mac, a fresh machine), so recipes run unwrapped.
+rex_status := if `command -v rex-status || true` != "" { "rex-status wrap switch --" } else { "" }
+
 # List available recipes (default when you just run `just`)
 default:
     @just --list
@@ -33,7 +37,7 @@ diff:
 # only part of itself. That state is otherwise invisible until something
 # downstream looks stale days later.
 switch: ssh-sync
-    sudo darwin-rebuild switch --flake .#{{host}}
+    {{rex_status}} sudo darwin-rebuild switch --flake .#{{host}}
     @./scripts/switch-applied.sh
 
 # First-ever activation on a fresh machine (darwin-rebuild not on PATH yet)
@@ -98,13 +102,19 @@ omniwm-keys filter="":
 rollback:
     sudo darwin-rebuild rollback
 
+# Updates go through GitHub's API, which allows few unauthenticated requests
+# per hour (shared by everyone on the same IP), so they hit "API rate limit
+# exceeded". gh's token, when gh is logged in, lifts that limit. It goes in through
+# NIX_CONFIG at run time, never into the store or a config file.
+gh_nix_config := 'if t=$(gh auth token 2>/dev/null); then export NIX_CONFIG="access-tokens = github.com=$t"; fi'
+
 # Update all flake inputs and re-lock
 update:
-    nix flake update
+    {{gh_nix_config}}; nix flake update
 
 # Update a single input, e.g. `just update-input nixpkgs`
 update-input input:
-    nix flake update {{input}}
+    {{gh_nix_config}}; nix flake update {{input}}
 
 # Upgrade installed formulae/casks. Do NOT run `brew update` here: nix-homebrew
 # pins taps as read-only /nix/store paths (mutableTaps = false), so `brew

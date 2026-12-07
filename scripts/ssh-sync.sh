@@ -47,6 +47,9 @@ normalize() {
 host_blocks() {
   awk '
     /^Include .*\/\.colima\/ssh_config$/ { next }  # Colima re-adds it on start
+    /^# Rex ssh guard: the account.s own guard, then the packaged one\.$/ { next }
+    /^Include .*\/\.config\/rex\/ssh_config$/ { next }
+    /^Include \/nix\/store\/.*\/share\/rex\/ssh_config\.d\/50-rex\.conf$/ { next }
     /^# Git-only host configuration lives in a separate Include so LazySSH$/ { next }
     /^# does not present github\.com as an interactive server\.$/ { next }
     /^Include ~\/\.ssh\/config\.git$/ { next }

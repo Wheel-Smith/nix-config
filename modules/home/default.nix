@@ -11,6 +11,8 @@
     # the ones with secrets actually do any work.
     sharedModules = [
       inputs.sops-nix.homeManagerModules.sops
+      # Inert until programs.rex.enable; only beast turns it on (rex.nix).
+      inputs.rex.homeModules.default
     ];
 
     # Home modules need the same host context the darwin modules get.
