@@ -34,6 +34,12 @@
     })
   ];
 
+  # Terminal font. Rex keeps it in its defaults domain (a family name, like
+  # its own "SF Mono" default); the font itself comes from modules/darwin/fonts.nix.
+  targets.darwin.defaults."com.superlogical.rex" = {
+    "Workspace.terminalFontName" = "OpenMono Nerd";
+  };
+
   programs.zsh.initContent = ''
     if [ -n "$REX_BIN_DIR" ]; then
       export PATH="$REX_BIN_DIR:$PATH"

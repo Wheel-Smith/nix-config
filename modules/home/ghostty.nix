@@ -2,7 +2,7 @@
 {
   home.file.".config/ghostty/config".text = ''
 theme = Gruvbox Material Dark
-font-family = "CaskaydiaMono Nerd Font Mono"
+font-family = "OpenMono Nerd"
 font-size = 11
 background-blur-radius = 20
 mouse-hide-while-typing = true
