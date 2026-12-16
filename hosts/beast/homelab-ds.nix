@@ -31,8 +31,11 @@ let
   '';
 in
 {
+  # Through /bin/sh rather than the script itself: macOS pins a login item to
+  # its executable, so a store path (new on every edit) would leave a fresh,
+  # hash-named entry in System Settings > Login Items each time. See gc.nix.
   launchd.user.agents.mount-homelab-ds.serviceConfig = {
-    ProgramArguments = [ "${remount}" ];
+    ProgramArguments = [ "/bin/sh" "${remount}" ];
     RunAtLoad = true;
     StartInterval = 60;
     ProcessType = "Background";

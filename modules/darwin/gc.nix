@@ -18,15 +18,21 @@
 # The absolute path is required: launchd daemons run with a minimal PATH that
 # does not include the Nix profile.
 #
+# It starts through /bin/sh, not by running nix-collect-garbage directly.
+# macOS's Background Task Management pins the code signature of a daemon's
+# executable when it is approved. Every Determinate update replaces `nix`, and
+# launchd then refuses it (exit reason OS_REASON_CODESIGNING; it stopped
+# silently in Dec 2026 that way). /bin/sh is Apple's and never changes.
+#
 #   log:   /var/log/nix-gc.log
 #   run now:  sudo launchctl kickstart -k system/org.nixos.nix-gc
 {
   launchd.daemons.nix-gc = {
     serviceConfig = {
       ProgramArguments = [
-        "/nix/var/nix/profiles/default/bin/nix-collect-garbage"
-        "--delete-older-than"
-        "7d"
+        "/bin/sh"
+        "-c"
+        "/bin/wait4path /nix/store && exec /nix/var/nix/profiles/default/bin/nix-collect-garbage --delete-older-than 7d"
       ];
 
       # Sundays at 03:30. launchd runs a missed job once the machine wakes, so
