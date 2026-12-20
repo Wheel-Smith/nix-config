@@ -233,7 +233,7 @@ nix-config/
 ├── hosts/
 │   ├── beast/                   # personal: dock, homebrew, packages; imports firewall/hostname
 │   └── work/                    # work: dock, homebrew, packages (no firewall/hostname)
-├── overlays/                    # package overrides (OmniWM pinned, debugpy test skip)
+├── overlays/                    # package overrides (debugpy test skip)
 ├── scripts/                     # preflight.sh (before switch), verify-host.sh (after), ssh-sync.sh
 ├── secrets/                     # sops-encrypted secrets (committed; beast only)
 ├── docs/                        # bootstrap, work Mac, VM testing, rollback, post-install
@@ -244,8 +244,8 @@ nix-config/
     │   ├── containers.nix       # Colima + docker CLI (loopback-only port forwards)
     │   ├── kubernetes.nix       # k8s Colima profile (k3s), kubectl/helm/kind + scanners
     │   ├── secrets.nix          # sops-nix wiring
-    │   └── omniwm/              # previous window manager (rollback), vendored defaults-<version>.toml
-    └── shared/                  # letter-workspaces.nix, read by spaceman.nix (and skhd.nix + omniwm/)
+    │   └── spaceman.nix         # window manager config (the app is a cask, modules/darwin/spaceman.nix)
+    └── shared/                  # letter-workspaces.nix, read by spaceman.nix
 ```
 
 Hosts share code through an `isWork` flag threaded via `specialArgs`:

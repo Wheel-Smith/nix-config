@@ -225,13 +225,11 @@ registry, and apps the MDM deploys as `.pkg`/`.dmg` are invisible to it.
 
 ## Known rough edges
 
-**OmniWM, skhd and TCC.** Accessibility (and, for OmniWM, Input Monitoring)
-grants are keyed to a binary's path and signature, and both live at
-`/nix/store/<hash>-…/` paths that change on every package update. A version
-bump can silently drop the grant and you re-approve it. skhd rarely changes;
-OmniWM is Developer ID-signed and notarized, which MDM policies tend to accept.
-Not specific to the work Mac.
+**Spaceman and TCC.** Spaceman needs only Accessibility ("System & App
+Protection Override" on macOS 27.3+), no Input Monitoring and no SIP changes.
+It is a Homebrew cask in /Applications, Developer ID-signed and notarized, so
+the grant survives its own updates; MDM policies tend to accept it.
 
 **Tiling and video calls.** Conferencing apps' floating call/screen-share windows
-sometimes fight the tiler. Fix with an OmniWM app rule (`layout = "float"`),
+sometimes fight the tiler. Fix with a Spaceman rule (`action = "float"`, modules/home/spaceman.nix),
 not by dropping the tiler.

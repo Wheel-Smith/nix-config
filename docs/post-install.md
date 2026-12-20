@@ -33,10 +33,10 @@ Grant permissions only when macOS prompts or when an app clearly needs them.
 Likely permissions:
 
 - Vicinae: Accessibility/Input Monitoring as prompted
-- OmniWM: Accessibility and Input Monitoring (Screen Recording optional, for
-  Overview thumbnails). Re-grant after each version bump: the grant is tied to
-  the /nix/store path. Keep "Displays have separate Spaces" ON.
-- skhd: Accessibility (letter workspaces do nothing until granted).
+- Spaceman: Accessibility, called "System & App Protection Override" on macOS
+  27.3+. Add it with `+`, choose Override System Protections (Choose Apps would
+  leave every other app untiled), then quit and reopen it once so the letter
+  workspaces register. Keep "Displays have separate Spaces" ON.
 - RustDesk: Screen Recording, Accessibility, Full Disk Access as needed
 - Ghostty: Developer tools / local network prompts only if needed
 - Orbstack: privileged helper/network prompts as prompted

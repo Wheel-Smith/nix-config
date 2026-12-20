@@ -50,15 +50,15 @@
       "google-chrome"
       "herdr-app"
       # Dropped: unused menu-bar icons are switched off in System Settings →
-      # Menu Bar (OmniWM's own Hidden Bar is off, see modules/home/omniwm).
+      # Menu Bar.
       # "jordanbaird-ice"
       "legcord"
       "libreoffice"
       # Little Snitch 7 is installed by hand, from the free public beta: the
       # `little-snitch` cask is still 6.x and would replace it. It updates
       # itself. Declare the cask once 7 ships there (`little-snitch`).
-      # OmniWM cannot tile its windows: Little Snitch does not expose them to
-      # Accessibility (see modules/home/omniwm), so they always float.
+      # Its windows are not exposed over Accessibility, so the window manager
+      # cannot tile them and they float.
       "localsend"
       "moonlight"
       # Models live in ~/.cache/openwhispr and survive a reinstall.
@@ -96,7 +96,7 @@
     masApps = {
       "DigiDoc4" = 1370791134;
       "eduVPN" = 1317704208;
-      # Replaced by OmniWM's "Keep Awake" menu toggle (or `caffeinate -d`).
+      # Dropped; `caffeinate -d` keeps the display awake when needed.
       # cleanup = "uninstall" removes Mac App Store apps too once dropped here.
       # "Amphetamine" = 937984704;
     };

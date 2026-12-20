@@ -12,8 +12,8 @@
 
   # Started at login from here, like hosts/beast/login-items.nix, so leave
   # Spaceman's own "Launch at Login" off. `open` does nothing if it is
-  # already running. This agent also keeps a user agent declared now that
-  # skhd is gone, which nix-darwin needs to clean up stale agents.
+  # already running. It also keeps at least one user agent declared, which
+  # nix-darwin needs before it removes stale ones.
   launchd.user.agents.spaceman.serviceConfig = {
     ProgramArguments = [ "/usr/bin/open" "-a" "Spaceman" ];
     RunAtLoad = true;

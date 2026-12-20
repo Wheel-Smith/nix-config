@@ -4,7 +4,7 @@
 # sticks.
 #
 # A fresh install turns almost every one of its ~75 features on, including a
-# window layout manager and an app switcher that would fight OmniWM and skhd,
+# window layout manager and an app switcher that would fight Spaceman,
 # and clipboard history and key remapping that have no business on a managed
 # Mac. So the feature set is declared here: exactly the `enabled` list below
 # is installed, everything else is switched off, and a switch re-applies it

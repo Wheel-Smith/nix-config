@@ -1,8 +1,8 @@
 { lib, pkgs, isWork, ... }:
-# Spaceman (anomalyco/spaceman), on trial as OmniWM's successor. OmniWM and
-# skhd are kept, commented out, so going back is two lines (docs/rollback.md).
-# The app comes from the `anomaly-spaceman` cask (modules/darwin/spaceman.nix)
-# and updates itself; only its config lives here.
+# Spaceman (anomalyco/spaceman), the window manager. It replaced OmniWM +
+# skhd (removed; see docs/rollback.md for getting them back). The app comes
+# from the `anomaly-spaceman` cask (modules/darwin/spaceman.nix) and updates
+# itself; only its config lives here.
 #
 # Only the behaviour actually used was carried over from OmniWM. Most of it is
 # Spaceman's built-in shortcuts, so it is not repeated below:
@@ -29,8 +29,7 @@
 # when the displays below win again. Edits made in Spaceman's Settings window
 # are likewise temporary: make them here.
 let
-  # Shared with OmniWM's module: the letters and the apps routed to them.
-  # Spaceman only reads `letter` and `apps`; the numbers are OmniWM's.
+  # The letters and the apps routed to them.
   letterWorkspaces = import ../shared/letter-workspaces.nix { inherit lib isWork; };
 
   route = workspace: bundle_id: {
@@ -99,6 +98,8 @@ let
       # No Workspace HUD capsule popping up on every workspace switch; the
       # menu-bar icon already names the active workspace.
       hud = false;
+      # One glyph and label for the focused display, not one per display.
+      menu_bar_icon = "compact";
       # Option+H/J/K/L and the other keyboard moves bring the pointer along.
       mouse_follows_focus = "window";
       gaps =
