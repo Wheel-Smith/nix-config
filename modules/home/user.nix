@@ -23,7 +23,9 @@
     ./btop.nix
     ./wallpaper.nix
     ./vicinae.nix
-    ./omniwm
+    # OmniWM, replaced by Spaceman on trial; see docs/rollback.md.
+    # ./omniwm
+    ./spaceman.nix
     ./secrets.nix
     ./kubernetes.nix
   ]

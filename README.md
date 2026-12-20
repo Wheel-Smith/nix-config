@@ -239,21 +239,20 @@ nix-config/
 ├── docs/                        # bootstrap, work Mac, VM testing, rollback, post-install
 ├── wallpapers/                  # SVG sources; rasterised at build time (beast only)
 └── modules/
-    ├── darwin/                  # default.nix = the set safe on EVERY host (incl. skhd.nix)
+    ├── darwin/                  # default.nix = the set safe on EVERY host (incl. spaceman.nix)
     ├── home/                    # home-manager; gated by isWork where hosts differ
     │   ├── containers.nix       # Colima + docker CLI (loopback-only port forwards)
     │   ├── kubernetes.nix       # k8s Colima profile (k3s), kubectl/helm/kind + scanners
     │   ├── secrets.nix          # sops-nix wiring
-    │   └── omniwm/              # window manager + its vendored defaults-<version>.toml
-    └── shared/                  # letter-workspaces.nix, read by skhd.nix and omniwm/
+    │   └── omniwm/              # previous window manager (rollback), vendored defaults-<version>.toml
+    └── shared/                  # letter-workspaces.nix, read by spaceman.nix (and skhd.nix + omniwm/)
 ```
 
 Hosts share code through an `isWork` flag threaded via `specialArgs`:
 
 - **Identical on both** — `nix`, `system`, `finder`, `trackpad`, `keyboard`,
   `screenshots`, `fonts`, `security`, and all the shell/editor modules.
-- **Shared, forked internally by `isWork`** — `preferences.nix`, `skhd.nix`,
-  `omniwm/`, `letter-workspaces.nix`, `packages.nix`, `git.nix`, `ssh.nix`,
+- **Shared, forked internally by `isWork`** — `preferences.nix`, `spaceman.nix`, `letter-workspaces.nix`, `packages.nix`, `git.nix`, `ssh.nix`,
   `links.nix`, `vscode.nix`, `wallpaper.nix`, `secrets.nix`, `kubernetes.nix`
   (smaller VM on work).
 - **Per-host files** — `dock.nix`, `homebrew.nix`, `packages.nix` under

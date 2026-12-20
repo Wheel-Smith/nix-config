@@ -7,6 +7,20 @@ sudo darwin-rebuild rollback
 
 If a Home Manager-managed file conflicts, check `*.backup` files.
 
+## Window manager: back to OmniWM
+
+Spaceman (`modules/home/spaceman.nix`, `modules/darwin/spaceman.nix`) is on
+trial in place of OmniWM + skhd, which are kept commented out.
+
+1. In `modules/darwin/default.nix`, comment out `./spaceman.nix` and uncomment
+   `./skhd.nix`.
+2. In `modules/home/user.nix`, comment out `./spaceman.nix` and uncomment
+   `./omniwm`.
+3. Quit Spaceman (menu bar › Quit; it puts parked windows back first) before
+   `just switch`. Removing the cask uninstalls it on the next switch.
+4. Re-grant OmniWM Accessibility and Input Monitoring, and skhd Accessibility,
+   if macOS dropped them.
+
 ## Window manager: back to AeroSpace
 
 OmniWM (`modules/home/omniwm`) replaced AeroSpace, which is kept commented out.

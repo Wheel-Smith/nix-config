@@ -21,9 +21,11 @@
     ./preferences.nix
     ./screenshots.nix
     ./vorssaint.nix
-    # Replaced by OmniWM + skhd; kept for rollback (see docs/rollback.md).
+    # Window manager: Spaceman, on trial. OmniWM + skhd and AeroSpace before
+    # it are kept for rollback (see docs/rollback.md). Exactly one at a time.
+    ./spaceman.nix
+    # ./skhd.nix
     # ./aerospace.nix
-    ./skhd.nix
     ./security.nix
     ./fonts.nix
     ./gc.nix

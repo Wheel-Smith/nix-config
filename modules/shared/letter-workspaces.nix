@@ -1,7 +1,10 @@
 { lib, isWork }:
-# Letter workspaces: the single source of truth read by BOTH
+# Letter workspaces: the single source of truth read by
+#   modules/home/spaceman.nix     — routes the apps; Spaceman binds the letters
+# and, for the OmniWM rollback, by BOTH
 #   modules/darwin/skhd.nix       — binds Option+<letter> / Option+Shift+<letter>
 #   modules/home/omniwm/default.nix — creates the workspaces and app rules
+# Spaceman uses only `letter` and `apps`; `number` is OmniWM's.
 #
 # Why two tools: until 0.7.3, OmniWM's own hotkeys reached only workspaces
 # 1-9, so skhd forwards each letter key to `omniwmctl`, which can address any
